@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#7b4dff" />
+  <title>Pintou! — Colorir, Desenhar e Jogos</title>
+  <style>
+    :root {
+      --bg: #fff4d6;
+      --bg2: #ffebba;
+      --ink: #2b2340;
+      --mut: #6b6280;
+      --card: #ffffff;
+      --acc: #7b4dff;
+      --acci: #ffffff;
+      --sh: rgba(43, 35, 64, 0.9);
+    }
+    .dark {
+      --bg: #1c1830;
+      --bg2: #241f3d;
+      --ink: #f1ecff;
+      --mut: #a79ec4;
+      --card: #2a2445;
+      --acc: #a98bff;
+      --acci: #1c1830;
+      --sh: rgba(9, 7, 18, 0.95);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s, color 0.2s;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 40px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 16px;
+    }
+    .logo {
+      font-size: 34px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer;
+      user-select: none; text-shadow: 0 3px 0 rgba(0,0,0,0.2);
+    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      border: 3px solid var(--ink);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 13px;
+      padding: 8px 13px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--sh);
+      transition: transform 0.1s, box-shadow 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 0 var(--sh); }
+    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sh); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.acc { background: var(--acc); color: var(--acci); border-color: var(--acc); }
+    .btn.yel { background: #fdd835; color: #2b2340; }
+    .btn.grn { background: #43a047; color: #fff; }
+    .btn.cyn { background: #26c6da; color: #2b2340; }
+    .btn.pur { background: #c3a6ff; color: #2b2340; }
+    .btn.org { background: #fb8c00; color: #fff; }
+    .card {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 5px 0 var(--sh);
+      padding: 14px;
+    }
+    .hero {
+      border: 4px solid var(--ink); border-radius: 22px; overflow: hidden;
+      box-shadow: 0 6px 0 var(--sh); margin-bottom: 16px;
+      background: linear-gradient(135deg, #87ceeb 0%, #fff4d6 55%, #a8e6cf 100%);
+      padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 14px; color: #2b2340;
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 26px; }
+    .hero p { margin: 0; font-size: 13px; font-weight: 700; opacity: 0.88; }
+    .strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px;
+      margin-bottom: 14px;
+    }
+    .stage {
+      display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start;
+    }
+    @media (max-width: 900px) { .stage { grid-template-columns: 1fr; } }
+    .canvas-box {
+      max-width: 540px; width: 100%; margin: 12px auto; background: #fff;
+      border: 4px solid var(--ink); border-radius: 22px;
+      box-shadow: 0 6px 0 var(--sh); overflow: hidden;
+    }
+    svg.coloring { display: block; width: 100%; height: auto; user-select: none; touch-action: manipulation; }
+    svg.coloring[data-mode="pencil"] { touch-action: none; }
+    svg.coloring .r { cursor: pointer; stroke: #2b2340; stroke-width: 3; stroke-linejoin: round; }
+    svg.coloring[data-mode="paint"] .r:hover { filter: brightness(0.95); }
+    svg.coloring[data-mode="pencil"] .r { cursor: crosshair; }
+    svg.coloring[data-mode="stamp"] .r { cursor: copy; }
+    svg.coloring .l { fill: none; stroke: #2b2340; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+    .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 10px; }
+    .swatch {
+      width: 40px; height: 40px; border-radius: 999px; border: 3px solid var(--ink);
+      cursor: pointer; transition: transform 0.12s;
+    }
+    .swatch.active { transform: scale(1.16); outline: 4px solid var(--acc); outline-offset: 2px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.58); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 860px; max-height: 90vh; overflow-y: auto;
+      background: var(--card); border: 4px solid var(--ink); border-radius: 22px;
+      box-shadow: 0 8px 0 var(--sh); padding: 18px;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 22px; }
+    .domino-table {
+      background: #1e6b4b; border: 4px solid #2b2340; border-radius: 18px;
+      padding: 14px; color: #fff; margin-bottom: 12px;
+    }
+    .domino-chain {
+      display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 10px 4px;
+    }
+    .stone {
+      width: 92px; height: 46px; border: 3px solid #2b2340; border-radius: 11px;
+      background: #fff; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
+      flex-shrink: 0; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.28);
+    }
+    .stone.sel { border-color: #fdd835; transform: translateY(-4px); box-shadow: 0 0 0 4px rgba(253,216,53,0.6); }
+    .stone.dim { opacity: 0.42; }
+    .half {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 900; color: #2b2340; position: relative;
+    }
+    .half:first-child { border-right: 2px solid rgba(43,35,64,0.35); }
+    .slot {
+      width: 92px; height: 48px; border: 3px dashed rgba(255,255,255,0.55);
+      border-radius: 11px; background: rgba(0,0,0,0.18); color: #fff;
+      font-weight: 800; font-size: 11px; flex-shrink: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .slot.hot { border-color: #fdd835; background: rgba(253,216,53,0.28); }
+    .mem-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+      max-width: 520px; margin: 12px auto;
+    }
+    .mem-card {
+      aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 14px;
+      background: var(--acc); color: #fff; font-size: 32px; font-weight: 900;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; box-shadow: 0 4px 0 var(--sh);
+    }
+    .mem-card.open { background: #fff; color: #2b2340; }
+    .mem-card.done { background: #c8e6c9; color: #1b5e20; }
+    .gal-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px;
+    }
+    .gal-item {
+      border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--bg);
+    }
+    .gal-item img { width: 100%; aspect-ratio: 1; background: #fff; display: block; object-fit: contain; }
+    .abc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+    .note {
+      background: var(--bg); border: 2px solid var(--ink); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; font-weight: 700; line-height: 1.45;
+    }
+    @media print {
+      header, .hero, .strip, .toolbar, .side-panel, .palette-panel, .modal-bg { display: none !important; }
+      .stage { display: block !important; }
+      .canvas-box { max-width: 170mm; box-shadow: none; border-width: 2px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" id="logoBtn" title="Voltar ao desenho inicial">
+        <span style="color:#E53935">P</span><span style="color:#FB8C00">i</span><span style="color:#F5B800">n</span><span style="color:#43A047">t</span><span style="color:#1E88E5">o</span><span style="color:#8E44D6">u</span><span style="color:#F06EAA">!</span>
+      </div>
+      <div class="row">
+        <button class="btn yel" id="btnAbc">🎓 Alfabeto e Números</button>
+        <button class="btn pur" id="btnDomino">🎲 Dominó (20 pedras)</button>
+        <button class="btn grn" id="btnMemory">🧠 Memória</button>
+        <button class="btn" id="btnGallery">🖼️ Galeria (<span id="galCount">0</span>)</button>
+        <button class="btn" id="btnSound">🔊 Som</button>
+        <button class="btn" id="btnTheme">🌙 Tema</button>
+        <button class="btn acc" id="btnPrint">🖨️ Imprimir A4</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>🎨 Ateliê Mágico Pintou!</h1>
+        <p>Desafio de pintar casas, animais e cenários, aprender letras e números, jogar Dominó e Memória — 100% offline e sem travar!</p>
+      </div>
+      <div class="row">
+        <button class="btn yel" onclick="openDomino()">🎲 Jogar Dominó</button>
+        <button class="btn" onclick="openAbc()">✏️ Treinar A–Z · 0–9</button>
+      </div>
+    </section>
+
+    <div class="strip" id="artworkStrip"></div>
+
+    <div class="stage">
+      <div>
+        <div class="row toolbar" style="justify-content:center">
+          <button class="btn acc" data-mode="paint">🪣 Pintar</button>
+          <button class="btn" data-mode="pencil">✏️ Lápis</button>
+          <button class="btn" data-mode="stamp">⭐ Carimbos</button>
+          <button class="btn" id="btnSaveGal">💾 Guardar</button>
+          <button class="btn" id="btnDownload">⬇️ Baixar PNG</button>
+          <button class="btn" id="btnUndo" disabled>↩️ Desfazer</button>
+          <button class="btn" id="btnRedo" disabled>↪️ Refazer</button>
+          <button class="btn" id="btnClear">🧹 Limpar</button>
+        </div>
+
+        <div class="canvas-box">
+          <svg id="canvasSvg" class="coloring" viewBox="0 0 300 300" data-mode="paint"></svg>
+        </div>
+
+        <div class="card palette-panel" id="palettePanel"></div>
+      </div>
+
+      <aside class="card side-panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <strong style="font-size:18px">🧑‍🏫 Dica do Ateliê</strong>
+            <div style="font-size:12px;font-weight:700;color:var(--mut)" id="currentArtLabel">Desenho: 3 Crianças Pintando</div>
+          </div>
+          <button class="btn yel" id="btnSpeakTip">🔊 Ouvir</button>
+        </div>
+        <div class="note" id="tipBox">
+          👋 Oi! Escolha uma cor embaixo e toque em qualquer parte do desenho para pintar, ou mude para Lápis e Carimbos para soltar a criatividade!
+        </div>
+        <div class="row">
+          <button class="btn acc" style="flex:1" id="btnRandomTip">✨ Nova dica de cores</button>
+        </div>
+        <div class="note">
+          <strong>Misturador rápido de cores:</strong><br/>
+          <div class="row" style="margin-top:8px">
+            <input type="color" id="mixA" value="#e53935" style="width:42px;height:36px;border:2px solid var(--ink);border-radius:8px;cursor:pointer" />
+            <strong>+</strong>
+            <input type="color" id="mixB" value="#fdd835" style="width:42px;height:36px;border:2px solid var(--ink);border-radius:8px;cursor:pointer" />
+            <strong>=</strong>
+            <button class="btn" id="mixUseBtn" style="flex:1">Usar mistura</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL DOMINÓ -->
+  <div class="modal-bg" id="dominoModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🎲 Dominó Infantil Pintou!</h2>
+        <button class="btn" onclick="closeModals()">✕ Fechar</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row">
+          <button class="btn yel" id="domThemeIcons">🍎 Desenhos</button>
+          <button class="btn" id="domThemeDots">⚅ Bolinhas</button>
+          <button class="btn" id="domBtn5" onclick="startDomino(5)">5 pedras</button>
+          <button class="btn" id="domBtn10" onclick="startDomino(10)">10 pedras</button>
+          <button class="btn acc" id="domBtn20" onclick="startDomino(20)">20 pedras</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="domUndoBtn" onclick="undoDomino()">↩️ Voltar pedra</button>
+          <button class="btn yel" onclick="hintDomino()">💡 Dica</button>
+          <button class="btn" onclick="startDomino(domCount)">🔄 Novo</button>
+        </div>
+      </div>
+      <div class="domino-table">
+        <div class="row" style="justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px">
+          <span id="domStatus">Toque em uma pedra abaixo e depois no lado brilhando!</span>
+          <span id="domHud"></span>
+        </div>
+        <div class="domino-chain" id="domChain"></div>
+      </div>
+      <div class="card" style="background:var(--bg)">
+        <div style="font-weight:900;margin-bottom:8px">Suas pedras (<span id="domHandCount">0</span>)</div>
+        <div class="row" id="domHand" style="justify-content:center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MEMÓRIA -->
+  <div class="modal-bg" id="memoryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🧠 Jogo da Memória</h2>
+        <button class="btn" onclick="closeModals()">✕ Fechar</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div class="row">
+          <button class="btn" id="memBtn4" onclick="startMemory(4)">4 pares</button>
+          <button class="btn acc" id="memBtn6" onclick="startMemory(6)">6 pares</button>
+          <button class="btn" id="memBtn8" onclick="startMemory(8)">8 pares</button>
+        </div>
+        <strong id="memStatus">Encontre todos os pares!</strong>
+      </div>
+      <div class="mem-grid" id="memGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ALFABETO E NÚMEROS -->
+  <div class="modal-bg" id="abcModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🎓 Escolinha — Alfabeto e Números</h2>
+        <button class="btn" onclick="closeModals()">✕ Fechar</button>
+      </div>
+      <p style="margin-top:0;font-weight:700;color:var(--mut)">Escolha uma letra ou número pontilhado para cobrir com o lápis e ouvir a pronúncia!</p>
+      <div class="abc-grid" id="abcGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL GALERIA -->
+  <div class="modal-bg" id="galleryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🖼️ Minha Galeria</h2>
+        <button class="btn" onclick="closeModals()">✕ Fechar</button>
+      </div>
+      <div id="galBody"></div>
+    </div>
+  </div>
+
+<script>
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const PAINT_COLORS = [
+  '#E53935','#FB8C00','#FDD835','#43A047','#26C6DA','#1E5BD8','#8E44D6','#F06EAA',
+  '#8D5A3B','#FFAB91','#FFF59D','#A5D6A7','#90CAF9','#CE93D8','#2B2340','#FFFFFF'
+];
+const STAMPS = [
+  { id:'star', name:'Estrela', emoji:'⭐', svg:'<polygon points="0,-16 4,-5 16,-5 7,3 10,15 0,8 -10,15 -7,3 -16,-5 -4,-5" fill="#FDD835" stroke="#2B2340" stroke-width="2.5"/>' },
+  { id:'heart', name:'Coração', emoji:'❤️', svg:'<path d="M0 13 C-18 0 -16,-16 0,-6 C16,-16 18,0 0,13 Z" fill="#F06EAA" stroke="#2B2340" stroke-width="2.5"/>' },
+  { id:'sun', name:'Sol', emoji:'☀️', svg:'<circle cx="0" cy="0" r="11" fill="#FDD835" stroke="#2B2340" stroke-width="2.5"/><path d="M0 -18v4M0 14v4M-18 0h4M14 0h4" stroke="#FB8C00" stroke-width="3" stroke-linecap="round"/>' },
+  { id:'flower', name:'Flor', emoji:'🌸', svg:'<circle cx="0" cy="-10" r="6" fill="#F06EAA" stroke="#2B2340" stroke-width="2"/><circle cx="10" cy="0" r="6" fill="#F06EAA" stroke="#2B2340" stroke-width="2"/><circle cx="0" cy="10" r="6" fill="#F06EAA" stroke="#2B2340" stroke-width="2"/><circle cx="-10" cy="0" r="6" fill="#F06EAA" stroke="#2B2340" stroke-width="2"/><circle cx="0" cy="0" r="5" fill="#FDD835" stroke="#2B2340" stroke-width="2"/>' },
+  { id:'rainbow', name:'Arco-íris', emoji:'🌈', svg:'<path d="M-16 8 A16 16 0 0 1 16 8" fill="none" stroke="#E53935" stroke-width="4"/><path d="M-12 8 A12 12 0 0 1 12 8" fill="none" stroke="#FDD835" stroke-width="4"/><path d="M-8 8 A8 8 0 0 1 8 8" fill="none" stroke="#1E88E5" stroke-width="4"/>' },
+  { id:'crown', name:'Coroa', emoji:'👑', svg:'<polygon points="-14,10 -16,-8 -6,0 0,-12 6,0 16,-8 14,10" fill="#FDD835" stroke="#2B2340" stroke-width="2.5"/>' }
+];
+
+const ARTWORKS = [
+  {
+    id:'amigos_pintando', emoji:'🎨', name:'3 Crianças Pintando',
+    svg:
+      '<rect class="r" x="0" y="0" width="300" height="300" fill="#E3F2FD"/>'+
+      '<path class="r" d="M0 248 Q150 232 300 248 L300 300 L0 300 Z" fill="#A5D6A7"/>'+
+      '<circle class="r" cx="262" cy="36" r="20" fill="#FDD835"/>'+
+      '<path class="r" d="M24 54 C24 44 38 42 44 47 C50 40 66 43 66 54 Z" fill="#FFFFFF"/>'+
+      '<polygon class="r" points="145,78 155,78 164,250 136,250" fill="#A1887F"/>'+
+      '<rect class="r" x="104" y="88" width="92" height="72" rx="6" fill="#FFFFFF"/>'+
+      '<path class="r" d="M116 144 A34 34 0 0 1 184 144 Z" fill="#F06EAA"/>'+
+      '<circle class="r" cx="128" cy="110" r="8" fill="#FDD835"/>'+
+      '<circle class="r" cx="62" cy="144" r="24" fill="#FFCC99"/>'+
+      '<path class="r" d="M38 142 C38 114 86 114 86 142 C78 128 46 128 38 142 Z" fill="#4E342E"/>'+
+      '<circle class="r" cx="38" cy="128" r="10" fill="#4E342E"/>'+
+      '<circle class="r" cx="86" cy="128" r="10" fill="#4E342E"/>'+
+      '<path class="r" d="M40 168 L84 168 L92 240 L32 240 Z" fill="#F06EAA"/>'+
+      '<rect class="r" x="82" y="152" width="26" height="8" rx="4" transform="rotate(-24 82 152)" fill="#FFCC99"/>'+
+      '<circle cx="54" cy="144" r="2.8" fill="#2B2340"/><circle cx="70" cy="144" r="2.8" fill="#2B2340"/>'+
+      '<path class="l" d="M55 154 Q62 161 69 154"/>'+
+      '<circle class="r" cx="150" cy="176" r="22" fill="#8D5A3B"/>'+
+      '<path class="r" d="M128 172 C126 146 174 146 172 172 C164 160 136 160 128 172 Z" fill="#2B2340"/>'+
+      '<rect class="r" x="128" y="198" width="44" height="52" rx="12" fill="#1E88E5"/>'+
+      '<circle cx="143" cy="176" r="2.6" fill="#2B2340"/><circle cx="157" cy="176" r="2.6" fill="#2B2340"/>'+
+      '<path class="l" d="M144 185 Q150 191 156 185"/>'+
+      '<circle class="r" cx="238" cy="144" r="24" fill="#F3C19D"/>'+
+      '<path class="r" d="M214 140 C214 114 262 114 262 140 C252 126 224 126 214 140 Z" fill="#FB8C00"/>'+
+      '<path class="r" d="M216 168 L260 168 L268 240 L208 240 Z" fill="#43A047"/>'+
+      '<ellipse class="r" cx="204" cy="186" rx="14" ry="10" fill="#FFE0B2"/>'+
+      '<circle cx="230" cy="144" r="2.8" fill="#2B2340"/><circle cx="246" cy="144" r="2.8" fill="#2B2340"/>'+
+      '<path class="l" d="M231 154 Q238 161 245 154"/>'
+  },
+  {
+    id:'casa', emoji:'🏠', name:'Casinha no Campo',
+    svg:'<rect class="r" x="0" y="0" width="300" height="225" fill="#fff"/><rect class="r" x="0" y="225" width="300" height="75" fill="#fff"/><circle class="r" cx="250" cy="48" r="24" fill="#fff"/><rect class="r" x="72" y="132" width="156" height="108" fill="#fff"/><polygon class="r" points="52,136 150,52 248,136" fill="#fff"/><rect class="r" x="130" y="176" width="40" height="64" rx="4" fill="#fff"/><rect class="r" x="88" y="156" width="32" height="32" fill="#fff"/><rect class="r" x="180" y="156" width="32" height="32" fill="#fff"/>'
+  },
+  {
+    id:'casa_arvore', emoji:'🌳', name:'Casa na Árvore',
+    svg:'<rect class="r" x="0" y="0" width="300" height="240" fill="#fff"/><rect class="r" x="0" y="240" width="300" height="60" fill="#fff"/><rect class="r" x="126" y="152" width="48" height="96" fill="#fff"/><circle class="r" cx="150" cy="108" r="68" fill="#fff"/><circle class="r" cx="96" cy="126" r="44" fill="#fff"/><circle class="r" cx="204" cy="126" r="44" fill="#fff"/><rect class="r" x="114" y="88" width="72" height="54" rx="8" fill="#fff"/><polygon class="r" points="104,90 150,52 196,90" fill="#fff"/><rect class="r" x="140" y="106" width="20" height="36" fill="#fff"/>'
+  },
+  {
+    id:'gato', emoji:'🐱', name:'Gatinho',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><ellipse class="r" cx="150" cy="212" rx="54" ry="52" fill="#fff"/><polygon class="r" points="98,108 106,54 142,88" fill="#fff"/><polygon class="r" points="202,108 194,54 158,88" fill="#fff"/><circle class="r" cx="150" cy="122" r="54" fill="#fff"/><polygon class="r" points="142,126 158,126 150,136" fill="#fff"/><circle cx="130" cy="112" r="4.5" fill="#2B2340"/><circle cx="170" cy="112" r="4.5" fill="#2B2340"/><path class="l" d="M150 136 Q142 146 134 142 M150 136 Q158 146 166 142 M86 124 L116 128 M86 138 L116 136 M214 124 L184 128 M214 138 L184 136"/>'
+  },
+  {
+    id:'cachorrinho', emoji:'🐶', name:'Cachorrinho',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><ellipse class="r" cx="150" cy="214" rx="52" ry="48" fill="#fff"/><ellipse class="r" cx="94" cy="126" rx="22" ry="38" fill="#fff"/><ellipse class="r" cx="206" cy="126" rx="22" ry="38" fill="#fff"/><circle class="r" cx="150" cy="122" r="50" fill="#fff"/><ellipse class="r" cx="150" cy="138" rx="22" ry="16" fill="#fff"/><circle class="r" cx="150" cy="132" r="7" fill="#2B2340"/><circle cx="132" cy="110" r="4.5" fill="#2B2340"/><circle cx="168" cy="110" r="4.5" fill="#2B2340"/><path class="l" d="M140 144 Q150 152 160 144"/>'
+  },
+  {
+    id:'coelhinho', emoji:'🐰', name:'Coelhinho',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><ellipse class="r" cx="150" cy="216" rx="50" ry="46" fill="#fff"/><ellipse class="r" cx="126" cy="64" rx="16" ry="44" fill="#fff"/><ellipse class="r" cx="174" cy="64" rx="16" ry="44" fill="#fff"/><circle class="r" cx="150" cy="134" r="48" fill="#fff"/><circle class="r" cx="150" cy="144" r="6" fill="#F06EAA"/><circle cx="133" cy="124" r="4.2" fill="#2B2340"/><circle cx="167" cy="124" r="4.2" fill="#2B2340"/><path class="l" d="M140 152 Q150 160 160 152"/>'
+  },
+  {
+    id:'dragao', emoji:'🐉', name:'Dragão Feliz',
+    svg:'<rect class="r" x="0" y="0" width="300" height="245" fill="#fff"/><path class="r" d="M0 245 Q150 230 300 245 L300 300 L0 300 Z" fill="#fff"/><path class="r" d="M126 140 C86 90 48 110 64 164 C84 156 106 160 126 170 Z" fill="#fff"/><path class="r" d="M174 140 C214 90 252 110 236 164 C216 156 194 160 174 170 Z" fill="#fff"/><ellipse class="r" cx="150" cy="194" rx="52" ry="56" fill="#fff"/><ellipse class="r" cx="150" cy="202" rx="30" ry="38" fill="#fff"/><circle class="r" cx="150" cy="108" r="38" fill="#fff"/><polygon class="r" points="124,78 114,50 138,70" fill="#fff"/><polygon class="r" points="176,78 186,50 162,70" fill="#fff"/><circle cx="136" cy="102" r="4" fill="#2B2340"/><circle cx="164" cy="102" r="4" fill="#2B2340"/><path class="l" d="M136 122 Q150 134 164 122"/>'
+  },
+  {
+    id:'balao', emoji:'🎈', name:'Balão no Céu',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><circle class="r" cx="252" cy="48" r="24" fill="#fff"/><path class="r" d="M36 96 C36 82 54 80 62 88 C70 76 92 80 94 96 Z" fill="#fff"/><ellipse class="r" cx="150" cy="126" rx="74" ry="82" fill="#fff"/><path class="r" d="M150 44 C122 86 122 166 150 208 C178 166 178 86 150 44 Z" fill="#fff"/><rect class="r" x="128" y="232" width="44" height="36" rx="6" fill="#fff"/><path class="l" d="M134 206 L134 232 M166 206 L166 232"/>'
+  },
+  {
+    id:'borboleta', emoji:'🦋', name:'Borboleta',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><ellipse class="r" cx="92" cy="118" rx="58" ry="44" fill="#fff"/><ellipse class="r" cx="208" cy="118" rx="58" ry="44" fill="#fff"/><ellipse class="r" cx="102" cy="196" rx="46" ry="42" fill="#fff"/><ellipse class="r" cx="198" cy="196" rx="46" ry="42" fill="#fff"/><circle class="r" cx="84" cy="116" r="18" fill="#fff"/><circle class="r" cx="216" cy="116" r="18" fill="#fff"/><rect class="r" x="138" y="92" width="24" height="140" rx="12" fill="#fff"/><circle class="r" cx="150" cy="76" r="16" fill="#fff"/><path class="l" d="M144 62 Q128 36 116 42 M156 62 Q172 36 184 42"/>'
+  },
+  {
+    id:'foguete', emoji:'🚀', name:'Foguete',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/><polygon class="r" points="104,194 64,242 110,236" fill="#fff"/><polygon class="r" points="196,194 236,242 190,236" fill="#fff"/><path class="r" d="M150 32 C192 84 196 156 186 226 L114 226 C104 156 108 84 150 32 Z" fill="#fff"/><circle class="r" cx="150" cy="126" r="24" fill="#fff"/><path class="r" d="M126 226 Q150 288 174 226 Z" fill="#fff"/>'
+  },
+  {
+    id:'livre', emoji:'📄', name:'Folha Livre',
+    svg:'<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/>'
+  }
+];
+
+const TIPS = [
+  'Experimente pintar o fundo com uma cor bem clarinha para a casinha ou o animal brilhar!',
+  'Que tal usar o Lápis Arco-íris para fazer brilhos mágicos e nuvens coloridas?',
+  'Misture Vermelho + Amarelo no misturador para criar Laranja, ou Azul + Amarelo para criar Verde!',
+  'Decore os cantos da sua obra com carimbos de Estrela, Coração e Flor!'
+];
+
+let state = {
+  artId: 'amigos_pintando',
+  mode: 'paint',
+  paintColor: PAINT_COLORS[0],
+  pencilColor: '#2B2340',
+  pencilWidth: 6,
+  pencilStyle: 'normal',
+  stampId: STAMPS[0].id,
+  sound: true,
+  dark: false,
+  undo: [],
+  redo: [],
+  hue: 0,
+  drawing: null
+};
+
+const svg = document.getElementById('canvasSvg');
+let audioCtx = null;
+
+function beep(freq, dur = 0.08, type = 'sine') {
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+function speakPt(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1.1;
+  window.speechSynthesis.speak(u);
+}
+
+function renderArtworkStrip() {
+  const el = document.getElementById('artworkStrip');
+  el.innerHTML = '';
+  ARTWORKS.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (a.id === state.artId ? ' acc' : '');
+    b.textContent = a.emoji + ' ' + a.name;
+    b.onclick = () => selectArtwork(a.id);
+    el.appendChild(b);
+  });
+}
+
+function selectArtwork(id, customSvg, customLabel) {
+  beep(520, 0.06);
+  state.artId = id;
+  const art = ARTWORKS.find(a => a.id === id) || ARTWORKS[0];
+  svg.innerHTML = (customSvg || art.svg) + '<g id="ink"></g><g id="stamps"></g>';
+  svg.querySelectorAll('.r').forEach((n, i) => n.dataset.ridx = i);
+  state.undo = []; state.redo = [];
+  updateHistoryBtns();
+  document.getElementById('currentArtLabel').textContent = 'Desenho: ' + (customLabel || art.name);
+  if (id === 'livre') setMode('pencil');
+  renderArtworkStrip();
+}
+
+function setMode(m) {
+  beep(440, 0.05);
+  state.mode = m;
+  svg.dataset.mode = m;
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('acc', b.dataset.mode === m);
+  });
+  renderPalette();
+}
+
+function renderPalette() {
+  const p = document.getElementById('palettePanel');
+  if (state.mode === 'paint') {
+    p.innerHTML = '<div style="font-weight:800;font-size:13px;text-align:center">Escolha uma cor e toque no desenho para pintar</div><div class="swatches" id="sw"></div>';
+    const sw = p.querySelector('#sw');
+    PAINT_COLORS.forEach(hex => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (state.paintColor === hex ? ' active' : '');
+      b.style.background = hex;
+      b.onclick = () => { beep(600, 0.05); state.paintColor = hex; renderPalette(); };
+      sw.appendChild(b);
+    });
+  } else if (state.mode === 'pencil') {
+    p.innerHTML = `
+      <div class="row" style="justify-content:center;margin-bottom:8px">
+        <button class="btn ${state.pencilStyle==='normal'?'acc':''}" onclick="state.pencilStyle='normal';renderPalette()">✏️ Normal</button>
+        <button class="btn ${state.pencilStyle==='crayon'?'acc':''}" onclick="state.pencilStyle='crayon';renderPalette()">🖍️ Giz</button>
+        <button class="btn ${state.pencilStyle==='rainbow'?'acc':''}" onclick="state.pencilStyle='rainbow';renderPalette()">🌈 Arco-íris</button>
+        <button class="btn ${state.pencilWidth===4?'yel':''}" onclick="state.pencilWidth=4;renderPalette()">Fino</button>
+        <button class="btn ${state.pencilWidth===8?'yel':''}" onclick="state.pencilWidth=8;renderPalette()">Médio</button>
+        <button class="btn ${state.pencilWidth===14?'yel':''}" onclick="state.pencilWidth=14;renderPalette()">Grosso</button>
+      </div>
+      <div class="swatches" id="sw"></div>`;
+    const sw = p.querySelector('#sw');
+    PAINT_COLORS.slice(0, 15).forEach(hex => {
+      const b = document.createElement('button');
+      b.className = 'swatch' + (state.pencilColor === hex && state.pencilStyle !== 'rainbow' ? ' active' : '');
+      b.style.background = hex;
+      b.onclick = () => { beep(600, 0.05); state.pencilColor = hex; if(state.pencilStyle==='rainbow') state.pencilStyle='normal'; renderPalette(); };
+      sw.appendChild(b);
+    });
+  } else {
+    p.innerHTML = '<div style="font-weight:800;font-size:13px;text-align:center;margin-bottom:8px">Escolha um carimbo e toque no desenho</div><div class="row" style="justify-content:center" id="st"></div>';
+    const st = p.querySelector('#st');
+    STAMPS.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'btn' + (state.stampId === s.id ? ' acc' : '');
+      b.textContent = s.emoji + ' ' + s.name;
+      b.onclick = () => { beep(560, 0.05); state.stampId = s.id; renderPalette(); };
+      st.appendChild(b);
+    });
+  }
+}
+
+function toSvgPt(e) {
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return { x: 150, y: 150 };
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(ctm.inverse());
+}
+
+function pushUndo(act) {
+  state.undo.push(act); state.redo = [];
+  updateHistoryBtns();
+}
+function updateHistoryBtns() {
+  document.getElementById('btnUndo').disabled = state.undo.length === 0;
+  document.getElementById('btnRedo').disabled = state.redo.length === 0;
+}
+
+svg.addEventListener('click', e => {
+  if (state.mode === 'paint') {
+    const r = e.target.closest('.r');
+    if (!r) return;
+    const prev = r.getAttribute('fill') || '#fff';
+    if (prev === state.paintColor) return;
+    r.setAttribute('fill', state.paintColor);
+    pushUndo({ type: 'fill', el: r, prev, next: state.paintColor });
+    beep(680, 0.07, 'triangle');
+  } else if (state.mode === 'stamp') {
+    const def = STAMPS.find(s => s.id === state.stampId) || STAMPS[0];
+    const { x, y } = toSvgPt(e);
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    g.style.pointerEvents = 'none';
+    g.innerHTML = def.svg;
+    svg.querySelector('#stamps').appendChild(g);
+    pushUndo({ type: 'node', parent: '#stamps', node: g });
+    beep(760, 0.07, 'triangle');
+  }
+});
+
+svg.addEventListener('pointerdown', e => {
+  if (state.mode !== 'pencil') return;
+  e.preventDefault(); svg.setPointerCapture(e.pointerId);
+  const { x, y } = toSvgPt(e);
+  const ink = svg.querySelector('#ink');
+  if (state.pencilStyle === 'rainbow') {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.style.pointerEvents = 'none';
+    ink.appendChild(g);
+    state.drawing = { kind: 'rainbow', g, lx: x, ly: y };
+  } else {
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', state.pencilColor);
+    p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('stroke-linejoin', 'round');
+    p.setAttribute('stroke-width', state.pencilStyle === 'crayon' ? state.pencilWidth * 1.9 : state.pencilWidth);
+    if (state.pencilStyle === 'crayon') p.setAttribute('opacity', '0.45');
+    p.style.pointerEvents = 'none';
+    const d = `M${x.toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}`;
+    p.setAttribute('d', d);
+    ink.appendChild(p);
+    state.drawing = { kind: 'path', p, d };
+  }
+});
+
+svg.addEventListener('pointermove', e => {
+  if (!state.drawing) return;
+  const { x, y } = toSvgPt(e);
+  if (state.drawing.kind === 'rainbow') {
+    const dist = Math.hypot(x - state.drawing.lx, y - state.drawing.ly);
+    if (dist < 1.5) return;
+    state.hue = (state.hue + dist * 2.5) % 360;
+    const l = document.createElementNS(SVG_NS, 'line');
+    l.setAttribute('x1', state.drawing.lx.toFixed(1)); l.setAttribute('y1', state.drawing.ly.toFixed(1));
+    l.setAttribute('x2', x.toFixed(1)); l.setAttribute('y2', y.toFixed(1));
+    l.setAttribute('stroke', `hsl(${Math.round(state.hue)},92%,54%)`);
+    l.setAttribute('stroke-width', state.pencilWidth + 1);
+    l.setAttribute('stroke-linecap', 'round');
+    state.drawing.g.appendChild(l);
+    state.drawing.lx = x; state.drawing.ly = y;
+  } else {
+    state.drawing.d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+    state.drawing.p.setAttribute('d', state.drawing.d);
+  }
+});
+
+function endStroke() {
+  if (!state.drawing) return;
+  const node = state.drawing.kind === 'rainbow' ? state.drawing.g : state.drawing.p;
+  state.drawing = null;
+  pushUndo({ type: 'node', parent: '#ink', node });
+}
+svg.addEventListener('pointerup', endStroke);
+svg.addEventListener('pointercancel', endStroke);
+
+document.getElementById('btnUndo').onclick = () => {
+  const a = state.undo.pop(); if (!a) return;
+  beep(360, 0.05);
+  if (a.type === 'fill') a.el.setAttribute('fill', a.prev);
+  else a.node.remove();
+  state.redo.push(a); updateHistoryBtns();
+};
+document.getElementById('btnRedo').onclick = () => {
+  const a = state.redo.pop(); if (!a) return;
+  beep(500, 0.05);
+  if (a.type === 'fill') a.el.setAttribute('fill', a.next);
+  else svg.querySelector(a.parent).appendChild(a.node);
+  state.undo.push(a); updateHistoryBtns();
+};
+document.getElementById('btnClear').onclick = () => selectArtwork(state.artId);
+document.getElementById('logoBtn').onclick = () => selectArtwork('amigos_pintando');
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+function updateMixBtn() {
+  const a = document.getElementById('mixA').value, b = document.getElementById('mixB').value;
+  const r = Math.round((parseInt(a.slice(1,3),16)+parseInt(b.slice(1,3),16))/2);
+  const g = Math.round((parseInt(a.slice(3,5),16)+parseInt(b.slice(3,5),16))/2);
+  const bl = Math.round((parseInt(a.slice(5,7),16)+parseInt(b.slice(5,7),16))/2);
+  const hex = '#' + [r,g,bl].map(v => v.toString(16).padStart(2,'0')).join('');
+  const btn = document.getElementById('mixUseBtn');
+  btn.style.background = hex;
+  btn.style.color = (r*0.299+g*0.587+bl*0.114) > 150 ? '#2b2340' : '#fff';
+  btn.dataset.hex = hex;
+}
+document.getElementById('mixA').oninput = updateMixBtn;
+document.getElementById('mixB').oninput = updateMixBtn;
+document.getElementById('mixUseBtn').onclick = e => {
+  state.paintColor = e.target.dataset.hex;
+  setMode('paint');
+  beep(720, 0.08);
+};
+updateMixBtn();
+
+function svgToPng(size = 900) {
+  return new Promise(res => {
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', SVG_NS);
+    clone.setAttribute('width', size); clone.setAttribute('height', size);
+    clone.querySelectorAll('.r').forEach(el => {
+      el.setAttribute('stroke', '#2B2340'); el.setAttribute('stroke-width', '3');
+    });
+    clone.querySelectorAll('.l').forEach(el => {
+      el.setAttribute('fill', 'none'); el.setAttribute('stroke', '#2B2340'); el.setAttribute('stroke-width', '3');
+    });
+    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,size,size);
+      ctx.drawImage(img,0,0,size,size); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/png'));
+    };
+    img.src = url;
+  });
+}
+
+document.getElementById('btnDownload').onclick = async () => {
+  const url = await svgToPng(1200);
+  const a = document.createElement('a'); a.download = 'pintou-' + state.artId + '.png';
+  a.href = url; a.click(); beep(880, 0.12);
+};
+document.getElementById('btnPrint').onclick = () => window.print();
+
+function loadGal() { try { return JSON.parse(localStorage.getItem('pintou_one_gal') || '[]'); } catch { return []; } }
+function saveGal(list) {
+  try {
+    localStorage.setItem('pintou_one_gal', JSON.stringify(list.slice(0, 12)));
+  } catch {
+    localStorage.setItem('pintou_one_gal', JSON.stringify(list.slice(0, 5)));
+  }
+  updateGalCount();
+}
+function updateGalCount() { document.getElementById('galCount').textContent = loadGal().length; }
+
+document.getElementById('btnSaveGal').onclick = async () => {
+  const png = await svgToPng(360);
+  const art = ARTWORKS.find(a => a.id === state.artId) || ARTWORKS[0];
+  const list = loadGal();
+  list.unshift({ id: Date.now(), name: art.name, png, svg: svg.innerHTML });
+  saveGal(list); beep(880, 0.12);
+  document.getElementById('tipBox').textContent = '🎉 Obra guardada na sua Galeria!';
+};
+
+function openGallery() {
+  const list = loadGal(), body = document.getElementById('galBody');
+  if (!list.length) {
+    body.innerHTML = '<p style="text-align:center;font-weight:700;color:var(--mut);padding:30px">Sua galeria ainda está vazia! Toque em Guardar para colecionar seus desenhos.</p>';
+  } else {
+    body.innerHTML = '<div class="gal-grid"></div>';
+    const g = body.firstChild;
+    list.forEach(item => {
+      const d = document.createElement('div'); d.className = 'gal-item';
+      d.innerHTML = `<img src="${item.png}" alt="${item.name}"/><div style="padding:8px"><div style="font-weight:800;font-size:13px;margin-bottom:6px">${item.name}</div><div class="row"><button class="btn acc" style="flex:1;padding:5px">Abrir</button><button class="btn" style="padding:5px 8px">🗑️</button></div></div>`;
+      d.querySelector('.acc').onclick = () => { svg.innerHTML = item.svg; closeModals(); };
+      d.querySelectorAll('button')[1].onclick = () => { saveGal(loadGal().filter(x => x.id !== item.id)); openGallery(); };
+      g.appendChild(d);
+    });
+  }
+  document.getElementById('galleryModal').classList.add('open');
+}
+
+document.getElementById('btnRandomTip').onclick = () => {
+  beep(620, 0.06);
+  const t = TIPS[Math.floor(Math.random() * TIPS.length)];
+  document.getElementById('tipBox').textContent = '✨ ' + t;
+};
+document.getElementById('btnSpeakTip').onclick = () => speakPt(document.getElementById('tipBox').textContent);
+document.getElementById('btnSound').onclick = e => { state.sound = !state.sound; e.target.textContent = state.sound ? '🔊 Som' : '🔇 Mudo'; };
+document.getElementById('btnTheme').onclick = () => { state.dark = !state.dark; document.documentElement.classList.toggle('dark', state.dark); };
+document.getElementById('btnGallery').onclick = openGallery;
+document.getElementById('btnDomino').onclick = () => openDomino();
+document.getElementById('btnMemory').onclick = () => openMemory();
+document.getElementById('btnAbc').onclick = () => openAbc();
+
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+// ==================== DOMINÓ ====================
+const FACES = [
+  { e:'☁️', c:'#E3F2FD' },{ e:'🍎', c:'#FFEBEE' },{ e:'⭐', c:'#FFFDE7' },
+  { e:'🌸', c:'#FCE4EC' },{ e:'🐸', c:'#E8F5E9' },{ e:'🦋', c:'#F3E5F5' },{ e:'🌈', c:'#FFF3E0' }
+];
+let domCount = 20, domTheme = 'icons', domBoard = [], domHand = [], domHist = [], domSel = null;
+
+function updateDomButtons() {
+  document.getElementById('domThemeIcons').className = 'btn' + (domTheme === 'icons' ? ' yel' : '');
+  document.getElementById('domThemeDots').className = 'btn' + (domTheme === 'dots' ? ' yel' : '');
+  [5, 10, 20].forEach(n => {
+    const el = document.getElementById('domBtn' + n);
+    if (el) el.className = 'btn' + (domCount === n ? ' acc' : '');
+  });
+}
+
+function openDomino() {
+  document.getElementById('dominoModal').classList.add('open');
+  startDomino(domCount);
+}
+document.getElementById('domThemeIcons').onclick = () => { domTheme = 'icons'; updateDomButtons(); renderDomino(); };
+document.getElementById('domThemeDots').onclick = () => { domTheme = 'dots'; updateDomButtons(); renderDomino(); };
+
+function buildEulerDomino(total) {
+  const edges = [];
+  for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) edges.push({ a, b, used: false });
+  for (let i = edges.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [edges[i], edges[j]] = [edges[j], edges[i]];
+  }
+  const adj = Array.from({ length: 7 }, () => []);
+  edges.forEach((e, idx) => { adj[e.a].push(idx); if (e.a !== e.b) adj[e.b].push(idx); });
+  const stack = [Math.floor(Math.random() * 7)], trail = [];
+  while (stack.length) {
+    const v = stack[stack.length - 1];
+    let nxt = -1;
+    while (adj[v].length) {
+      const idx = adj[v].pop();
+      if (!edges[idx].used) { nxt = idx; break; }
+    }
+    if (nxt >= 0) {
+      edges[nxt].used = true;
+      const e = edges[nxt];
+      stack.push(e.a === v ? e.b : e.a);
+    } else trail.push(stack.pop());
+  }
+  const chain = [];
+  for (let i = 0; i < Math.min(total, trail.length - 1); i++) {
+    chain.push({ id: 'd' + i, a: trail[i], b: trail[i + 1] });
+  }
+  return chain;
+}
+
+function startDomino(count) {
+  domCount = count; domHist = []; domSel = null;
+  updateDomButtons();
+  const chain = buildEulerDomino(count);
+  domBoard = [{ id: chain[0].id, left: chain[0].a, right: chain[0].b }];
+  domHand = chain.slice(1).sort(() => Math.random() - 0.5);
+  document.getElementById('domStatus').textContent = 'Toque em uma pedra abaixo e depois no lugar brilhando!';
+  renderDomino();
+}
+
+function faceHtml(v) {
+  return domTheme === 'icons'
+    ? `<div class="half" style="background:${FACES[v].c}">${FACES[v].e}</div>`
+    : `<div class="half">${v}</div>`;
+}
+
+function validSides(tile, l, r) {
+  const s = [];
+  if (tile.a === l || tile.b === l) s.push('left');
+  if (tile.a === r || tile.b === r) s.push('right');
+  return s;
+}
+
+function placeDomino(tileId, side) {
+  const tile = domHand.find(t => t.id === tileId); if (!tile) return;
+  const l = domBoard[0].left, r = domBoard[domBoard.length - 1].right;
+  let placed = null;
+  if (side === 'left') {
+    if (tile.b === l) placed = { id: tile.id, left: tile.a, right: tile.b };
+    else if (tile.a === l) placed = { id: tile.id, left: tile.b, right: tile.a };
+  } else {
+    if (tile.a === r) placed = { id: tile.id, left: tile.a, right: tile.b };
+    else if (tile.b === r) placed = { id: tile.id, left: tile.b, right: tile.a };
+  }
+  if (!placed) { beep(240, 0.08); return; }
+  beep(700, 0.08, 'triangle');
+  domHist.push({ board: [...domBoard], hand: [...domHand] });
+  domBoard = side === 'left' ? [placed, ...domBoard] : [...domBoard, placed];
+  domHand = domHand.filter(t => t.id !== tileId);
+  domSel = null;
+  if (domHand.length === 0) {
+    beep(980, 0.2);
+    document.getElementById('domStatus').textContent = '🏆 Parabéns! Você colocou todas as pedras no lugar certo!';
+  } else {
+    document.getElementById('domStatus').textContent = `Muito bem! Faltam ${domHand.length} pedras.`;
+  }
+  renderDomino();
+}
+
+function undoDomino() {
+  const prev = domHist.pop(); if (!prev) return;
+  domBoard = prev.board; domHand = prev.hand; domSel = null;
+  document.getElementById('domStatus').textContent = 'Pedra devolvida!';
+  renderDomino();
+}
+
+function hintDomino() {
+  const l = domBoard[0].left, r = domBoard[domBoard.length - 1].right;
+  const t = domHand.find(x => validSides(x, l, r).length > 0);
+  if (!t) { document.getElementById('domStatus').textContent = 'Nenhuma pedra cabe agora — clique em Voltar pedra!'; return; }
+  domSel = t.id;
+  document.getElementById('domStatus').textContent = '💡 Dica: encaixe a pedra destacada em amarelo!';
+  renderDomino();
+}
+
+function renderDomino() {
+  const l = domBoard[0].left, r = domBoard[domBoard.length - 1].right;
+  const selTile = domHand.find(t => t.id === domSel);
+  const selSides = selTile ? validSides(selTile, l, r) : [];
+  document.getElementById('domHud').textContent = `Na mesa: ${domBoard.length} · Faltam: ${domHand.length}`;
+  document.getElementById('domHandCount').textContent = domHand.length;
+  document.getElementById('domUndoBtn').disabled = domHist.length === 0;
+
+  const ch = document.getElementById('domChain');
+  ch.innerHTML = '';
+  if (domHand.length > 0) {
+    const sl = document.createElement('button');
+    sl.className = 'slot' + (selSides.includes('left') ? ' hot' : '');
+    sl.innerHTML = `<span>${domTheme==='icons'?FACES[l].e:l}</span><span>Esquerda</span>`;
+    sl.onclick = () => domSel && placeDomino(domSel, 'left');
+    ch.appendChild(sl);
+  }
+  domBoard.forEach(s => {
+    const d = document.createElement('div'); d.className = 'stone';
+    d.innerHTML = faceHtml(s.left) + faceHtml(s.right);
+    ch.appendChild(d);
+  });
+  if (domHand.length > 0) {
+    const sr = document.createElement('button');
+    sr.className = 'slot' + (selSides.includes('right') ? ' hot' : '');
+    sr.innerHTML = `<span>${domTheme==='icons'?FACES[r].e:r}</span><span>Direita</span>`;
+    sr.onclick = () => domSel && placeDomino(domSel, 'right');
+    ch.appendChild(sr);
+  }
+
+  const h = document.getElementById('domHand');
+  h.innerHTML = '';
+  domHand.forEach(t => {
+    const sides = validSides(t, l, r);
+    const d = document.createElement('div');
+    d.className = 'stone' + (t.id === domSel ? ' sel' : '') + (sides.length === 0 ? ' dim' : '');
+    d.innerHTML = faceHtml(t.a) + faceHtml(t.b);
+    d.onclick = () => {
+      if (!sides.length) { beep(240, 0.06); return; }
+      if (domSel === t.id && sides.length === 1) { placeDomino(t.id, sides[0]); return; }
+      beep(520, 0.05); domSel = t.id; renderDomino();
+    };
+    h.appendChild(d);
+  });
+}
+
+// ==================== JOGO DA MEMÓRIA ====================
+const MEM_ITEMS = ['🐶','🐱','🐰','🏠','🚀','🌈','🍓','🎨'];
+let memCards = [], memOpen = [], memLock = false, memMoves = 0, memPairs = 6;
+
+function updateMemButtons() {
+  [4, 6, 8].forEach(n => {
+    const el = document.getElementById('memBtn' + n);
+    if (el) el.className = 'btn' + (memPairs === n ? ' acc' : '');
+  });
+}
+
+function openMemory() { document.getElementById('memoryModal').classList.add('open'); startMemory(memPairs); }
+function startMemory(pairs) {
+  memPairs = pairs;
+  updateMemButtons();
+  const chosen = MEM_ITEMS.slice(0, pairs);
+  memCards = [...chosen, ...chosen].sort(() => Math.random() - 0.5).map((e, i) => ({ i, e, done: false }));
+  memOpen = []; memLock = false; memMoves = 0;
+  document.getElementById('memStatus').textContent = 'Encontre todos os pares!';
+  renderMemory();
+}
+function renderMemory() {
+  const g = document.getElementById('memGrid'); g.innerHTML = '';
+  memCards.forEach(c => {
+    const isUp = c.done || memOpen.includes(c.i);
+    const b = document.createElement('button');
+    b.className = 'mem-card' + (c.done ? ' done' : isUp ? ' open' : '');
+    b.textContent = isUp ? c.e : '?';
+    b.onclick = () => {
+      if (memLock || isUp) return;
+      beep(540, 0.05);
+      memOpen.push(c.i); renderMemory();
+      if (memOpen.length === 2) {
+        memMoves++; memLock = true;
+        const [a, d] = memOpen.map(idx => memCards.find(x => x.i === idx));
+        if (a.e === d.e) {
+          a.done = d.done = true; memOpen = []; memLock = false; beep(840, 0.1);
+          if (memCards.every(x => x.done)) document.getElementById('memStatus').textContent = `🎉 Você venceu em ${memMoves} jogadas!`;
+          renderMemory();
+        } else {
+          setTimeout(() => { memOpen = []; memLock = false; renderMemory(); }, 700);
+        }
+      }
+    };
+    g.appendChild(b);
+  });
+}
+
+// ==================== ESCOLINHA: ALFABETO A-Z E NÚMEROS 0-9 ====================
+function openAbc() {
+  const grid = document.getElementById('abcGrid'); grid.innerHTML = '';
+  const chars = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...'0123456789'];
+  chars.forEach(ch => {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = ch;
+    b.onclick = () => {
+      const traceSvg = `<rect class="r" x="0" y="0" width="300" height="300" fill="#fff"/>
+        <text x="150" y="215" text-anchor="middle" font-size="210" font-weight="900" fill="none" stroke="#9C94AD" stroke-width="5" stroke-dasharray="10 8" pointer-events="none">${ch}</text>`;
+      selectArtwork('trace_' + ch, traceSvg, 'Cobrir ' + ch);
+      setMode('pencil'); state.pencilWidth = 10; renderPalette();
+      speakPt(isNaN(ch) ? 'Letra ' + ch : 'Número ' + ch);
+      closeModals();
+    };
+    grid.appendChild(b);
+  });
+  document.getElementById('abcModal').classList.add('open');
+}
+
+// Inicialização
+updateGalCount();
+selectArtwork('amigos_pintando');
+renderPalette();
+</script>
+</body>
+</html>
